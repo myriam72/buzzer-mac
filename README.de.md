@@ -34,21 +34,30 @@ Die Beschriftung des Mikrofonknopfs in Teams wird auf Deutsch und Englisch erkan
 
 ## Einrichtung
 
-1. Hintergrund-App bauen, Autostart einrichten und starten:
+1. Projekt herunterladen und den Ordner im Terminal öffnen:
+
+   ```bash
+   git clone https://github.com/myriam72/buzzer-mac.git
+   cd buzzer-mac
+   ```
+
+   Alternativ auf GitHub „Code > Download ZIP“ wählen, das Archiv entpacken und im Terminal mit `cd` in den Ordner wechseln.
+
+2. Hintergrund-App bauen, Autostart einrichten und starten:
 
    ```bash
    ./autostart.sh einrichten
    ```
 
-2. „Buzzer-Steuerung“ unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen aktivieren. macOS fragt außerdem nach Kalender, lokalem Netzwerk und Automation (Amphetamine). Jede Freigabe ist nur für die jeweilige Funktion nötig.
+3. „Buzzer-Steuerung“ unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen aktivieren. macOS fragt außerdem nach Kalender, lokalem Netzwerk und Automation (Amphetamine). Jede Freigabe ist nur für die jeweilige Funktion nötig.
 
-3. Optional Hue koppeln. Nach dem Aufruf die Taste an der Bridge drücken:
+4. Optional Hue koppeln. Nach dem Aufruf die Taste an der Bridge drücken:
 
    ```bash
    python3 hue_koppeln.py <Adresse der Bridge> "<Name der Zone>"
    ```
 
-4. Weitere Einstellungen setzen und die Steuerung neu starten:
+5. Weitere Einstellungen setzen und die Steuerung neu starten:
 
    ```bash
    launchctl kickstart -k gui/$UID/local.buzzer-mac
