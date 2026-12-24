@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.buzzer-mac</string>
+<key>CFBundleName</key><string>Buzzer-Steuerung</string>
+<key>CFBundleExecutable</key><string>steuerung</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>LSUIElement</key><true/>
+<key>NSAppleEventsUsageDescription</key><string>Startet eine Sitzung in Amphetamine.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>Zeigt am Buzzer an, wenn in 5 Minuten ein Meeting beginnt.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Steuert die Hue-Lampen über die Hue Bridge im lokalen Netz.</string>
+</dict></plist>
