@@ -99,8 +99,9 @@ final class Modell: NSObject, ObservableObject, NetServiceBrowserDelegate, NetSe
     @Published var adresse = einstellung("hueBridge") ?? ""
     @Published var gruppen: [String] = []
     @Published var gruppe = hueZone { didSet { einstellungen.set(gruppe, forKey: "hueZone"); hue.neuLaden() } }
-    @Published var hueText = einstellung("hueBridge") == nil ? "" : t("Gekoppelt", "Paired")
+    @Published var hueText = ""
     @Published var koppelt = false
+    @Published var gekoppelt = einstellung("hueBridge") != nil && einstellung("hueZertifikat") != nil
     @Published var kalenderAn = kalenderAktiv
     @Published var kalenderNamen: [String] = []
     @Published var kalenderAuswahl: Set<String> = []
@@ -142,27 +143,36 @@ final class Modell: NSObject, ObservableObject, NetServiceBrowserDelegate, NetSe
 
     func koppeln() {
         let k = Kopplung(adresse.trimmingCharacters(in: .whitespacesAndNewlines))
-        koppelt = true; hueText = t("Jetzt die runde Taste an der Bridge drücken …", "Press the round button on the bridge now …")
+        koppelt = true; hueText = t("Innerhalb von 5 Minuten die runde Taste an der Bridge drücken. Ein Ton bestätigt die Kopplung.", "Press the round button on the bridge within 5 minutes. A sound confirms the pairing.")
         Task {
             defer { koppelt = false }
-            for _ in 0..<30 {
+            let ende = Date().addingTimeInterval(300)
+            var fehler: String?
+            while Date() < ende {
                 do {
                     if let s = try await k.schluesselHolen() {
                         guard let p = k.pruefsumme, hueSchluesselSpeichern(s) else {
                             hueText = t("Der Schlüssel konnte nicht gespeichert werden", "The key could not be saved"); return
                         }
                         einstellungen.set(k.adresse, forKey: "hueBridge"); einstellungen.set(p, forKey: "hueZertifikat")
-                        hue.neuLaden()
-                        gruppen = try await k.gruppen(s)
-                        hueText = t("Gekoppelt. Bitte Zone oder Raum wählen.", "Paired. Please choose a zone or room.")
+                        hue.neuLaden(); gekoppelt = true
+                        log("Hue: gekoppelt"); NSSound(named: "Glass")?.play()
+                        hueText = ""
+                        gruppen = (try? await k.gruppen(s)) ?? []
                         return
                     }
+                    fehler = nil
                 } catch {
-                    hueText = t("Bridge nicht erreichbar", "Bridge not reachable") + ": \(error.localizedDescription)"; return
+                    // Vorübergehende Fehler, etwa vor der Freigabe des lokalen Netzwerks, beenden die Kopplung nicht
+                    if fehler == nil { log("Hue: Bridge nicht erreichbar, \(error.localizedDescription)") }
+                    fehler = error.localizedDescription
                 }
                 try? await Task.sleep(for: .seconds(2))
             }
-            hueText = t("Zeit abgelaufen, bitte erneut versuchen", "Timed out, please try again")
+            log("Hue: Kopplung nicht abgeschlossen")
+            hueText = fehler.map { t("Bridge nicht erreichbar", "Bridge not reachable") + ": \($0)" }
+                ?? (gekoppelt ? t("Nicht neu gekoppelt, die bisherige Kopplung bleibt gültig.", "Not paired again, the existing pairing remains valid.")
+                              : t("Zeit abgelaufen, bitte erneut versuchen.", "Timed out, please try again."))
         }
     }
 
@@ -231,7 +241,10 @@ struct Einstellungen: View {
             Section(t("Philips Hue (zweimal drücken)", "Philips Hue (press twice)")) {
                 HStack {
                     TextField(t("Adresse der Bridge", "Bridge address"), text: $m.adresse).disabled(m.koppelt)
-                    Button(t("Koppeln", "Pair"), action: m.koppeln).disabled(m.koppelt || m.adresse.isEmpty)
+                    Button(m.gekoppelt ? t("Erneut koppeln", "Pair again") : t("Koppeln", "Pair"), action: m.koppeln).disabled(m.koppelt || m.adresse.isEmpty)
+                }
+                if m.gekoppelt && !m.koppelt {
+                    status(!m.gruppe.isEmpty, m.gruppe.isEmpty ? t("Gekoppelt, bitte Zone oder Raum wählen", "Paired, please choose a zone or room") : t("Gekoppelt", "Paired"))
                 }
                 if !m.hueText.isEmpty { Text(m.hueText).font(.callout).foregroundStyle(.secondary) }
                 if !m.gruppen.isEmpty || !m.gruppe.isEmpty {
