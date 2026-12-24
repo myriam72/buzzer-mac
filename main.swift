@@ -204,6 +204,8 @@ func kurzbefehl(_ name: String) {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/bin/shortcuts")
     p.arguments = ["run", name]
+    // Ausgaben des Kurzbefehls gehören nicht ins Protokoll
+    p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
     p.terminationHandler = { q in
         DispatchQueue.main.async {
             log("Kurzbefehl \(name): \(q.terminationStatus == 0 ? "ausgeführt" : "fehlgeschlagen")")
