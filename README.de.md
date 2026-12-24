@@ -39,7 +39,7 @@ Die Beschriftung des Mikrofonknopfs in Teams wird auf Deutsch und Englisch erkan
 4. Im Einstellungsfenster die Freigabe für Bedienungshilfen öffnen und „Buzzer-Steuerung“ einschalten.
 5. „Bei der Anmeldung starten“ einschalten und die gewünschten Funktionen einrichten.
 
-Die App ist danach über das Drehregler-Symbol in der Menüleiste erreichbar.
+Die Einstellungen öffnen sich beim Öffnen der App oder über das Drehregler-Symbol in der Menüleiste. Nach dem Schließen des Fensters läuft die Steuerung weiter.
 
 Deinstallieren: „Bei der Anmeldung starten“ ausschalten, die App beenden und aus dem Ordner „Programme“ löschen.
 
@@ -47,6 +47,7 @@ Deinstallieren: „Bei der Anmeldung starten“ ausschalten, die App beenden und
 
 | Einstellung | Bedeutung |
 |---|---|
+| Symbol in der Menüleiste | Anzeige des Drehregler-Symbols, kann ausgeschaltet werden |
 | Lang drücken | Auswahl des Kurzbefehls |
 | Dreimal drücken | Laufzeit der Amphetamine-Sitzung in Stunden |
 | Philips Hue | „Koppeln“ wählen, die Taste an der Bridge drücken, danach Zone oder Raum auswählen. Die Adresse wird im lokalen Netzwerk gesucht und kann auch eingetragen werden. |
@@ -60,7 +61,7 @@ macOS fragt bei der ersten Verwendung nach Kalender, lokalem Netzwerk und Automa
 
 ## Fehlersuche
 
-- Protokoll: im Menü „Protokoll öffnen“ (`~/Library/Logs/buzzer-mac.log`). Es enthält die Namen der Kalender, aber keine Termin- oder Nachrichteninhalte.
+- Protokoll: „Protokoll öffnen“ im Einstellungsfenster (`~/Library/Logs/buzzer-mac.log`). Es enthält die Namen der Kalender, aber keine Termin- oder Nachrichteninhalte.
 - Mikrofon, Auflegen oder Fenster reagieren nicht, zum Beispiel nach einer Aktualisierung: „Buzzer-Steuerung“ aus der Liste der Bedienungshilfen entfernen und neu hinzufügen. Die Freigabe ist an die Signatur der App gebunden.
 - Hue reagiert nicht: Systemeinstellungen > Datenschutz & Sicherheit > Lokales Netzwerk prüfen. Bei einem geänderten Zertifikat die Bridge erneut koppeln.
 

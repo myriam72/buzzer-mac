@@ -8,7 +8,8 @@ BUZZER-STEUERUNG INSTALLIEREN
 4. Im Einstellungsfenster die Freigabe für Bedienungshilfen öffnen und
    "Buzzer-Steuerung" einschalten.
 
-Danach ist die App über das Drehregler-Symbol in der Menüleiste erreichbar.
+Die Einstellungen öffnen sich beim Öffnen der App. Das Symbol in der
+Menüleiste kann dort ausgeschaltet werden.
 Deinstallieren: "Bei der Anmeldung starten" ausschalten, App beenden und
 aus dem Ordner "Programme" löschen.
 
@@ -23,7 +24,8 @@ INSTALL BUZZER-STEUERUNG
 4. In the settings window, open the Accessibility permission and switch on
    "Buzzer-Steuerung".
 
-The app is then available via the dial symbol in the menu bar.
+The settings appear when you open the app. The menu bar icon can be
+hidden there.
 Uninstall: switch off "Start at login", quit the app and delete it from
 "Applications".
 

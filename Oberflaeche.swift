@@ -19,6 +19,9 @@ func programmAusgabe(_ pfad: String, _ argumente: [String], eingabe: String? = n
     return String(decoding: d, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
 }
 
+/// Symbol in der Menüleiste, ohne Einstellung sichtbar
+var menueleisteAn: Bool { einstellungen.object(forKey: "menueleiste") == nil || einstellungen.bool(forKey: "menueleiste") }
+
 func systemeinstellung(_ bereich: String) {
     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(bereich)")!)
 }
@@ -93,6 +96,9 @@ final class Modell: NSObject, ObservableObject, NetServiceBrowserDelegate, NetSe
     @Published var freigabe = AXIsProcessTrusted()
     @Published var buzzer = false
     @Published var anmeldung = SMAppService.mainApp.status == .enabled
+    @Published var menueleiste = menueleisteAn {
+        didSet { einstellungen.set(menueleiste, forKey: "menueleiste"); oberflaeche.symbolAnzeigen() }
+    }
     @Published var kurzbefehle: [String] = []
     @Published var kurzbefehl = einstellung("kurzbefehl") ?? "" { didSet { einstellungen.set(kurzbefehl, forKey: "kurzbefehl") } }
     @Published var stunden = amphetamineStunden { didSet { einstellungen.set(stunden, forKey: "amphetamineStunden") } }
@@ -230,6 +236,12 @@ struct Einstellungen: View {
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 Toggle(t("Bei der Anmeldung starten", "Start at login"), isOn: Binding(get: { m.anmeldung }, set: m.anmeldungSetzen))
+                Toggle(t("Symbol in der Menüleiste anzeigen", "Show icon in the menu bar"), isOn: $m.menueleiste)
+                if !m.menueleiste {
+                    Text(t("Dieses Fenster erscheint beim Öffnen der App. Nach dem Schließen läuft die Steuerung weiter.",
+                           "This window appears when you open the app. The app keeps running after you close it."))
+                        .font(.callout).foregroundStyle(.secondary)
+                }
             }
             Section(t("Tasten", "Buttons")) {
                 Picker(t("Lang drücken: Kurzbefehl", "Long press: Shortcut"), selection: $m.kurzbefehl) {
@@ -260,8 +272,16 @@ struct Einstellungen: View {
                     Toggle(n, isOn: Binding(get: { m.kalenderAuswahl.contains(n) }, set: { m.kalenderWaehlen(n, $0) })).toggleStyle(.checkbox)
                 }
             }
+            Section {
+                HStack {
+                    Button(t("Anleitung", "Manual")) { oberflaeche.anleitung() }
+                    Button(t("Protokoll öffnen", "Open log")) { oberflaeche.protokollOeffnen() }
+                    Spacer()
+                    Button(t("Steuerung beenden", "Quit")) { oberflaeche.beenden() }
+                }
+            }
         }
-        .formStyle(.grouped).frame(width: 520, height: 620)
+        .formStyle(.grouped).frame(width: 520, height: 680)
         .onReceive(takt) { _ in m.aktualisieren() }
     }
 }
@@ -278,8 +298,15 @@ final class Oberflaeche: NSObject, NSApplicationDelegate, NSMenuDelegate {
         symbol = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         symbol.button?.image = NSImage(systemSymbolName: "dial.medium", accessibilityDescription: "Buzzer-Steuerung")
         let menue = NSMenu(); menue.delegate = self; symbol.menu = menue
-        if !testlauf && !einstellungen.bool(forKey: "gestartet") { einstellungen.set(true, forKey: "gestartet"); zeigen() }
+        symbolAnzeigen()
+        // Beim automatischen Start während der Anmeldung bleibt das Fenster geschlossen
+        let e = NSAppleEventManager.shared().currentAppleEvent
+        let anmeldestart = e?.eventID == AEEventID(kAEOpenApplication)
+            && e?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+        if !testlauf && !anmeldestart { zeigen() }
     }
+
+    func symbolAnzeigen() { symbol?.isVisible = menueleisteAn }
 
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { zeigen(); return false }
 

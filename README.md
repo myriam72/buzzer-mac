@@ -33,10 +33,11 @@ macOS 14 or later (Apple Silicon or Intel) and a timeBuzzer connected via USB. T
 4. In the settings window, open the Accessibility permission and switch on "Buzzer-Steuerung".
 5. Switch on "Start at login" and set up the functions you want.
 
-The app is then available via the dial symbol in the menu bar. To uninstall, switch off "Start at login", quit the app and delete it from "Applications".
+The settings appear when you open the app or via the dial symbol in the menu bar. The app keeps running after you close the window. To uninstall, switch off "Start at login", quit the app and delete it from "Applications".
 
 ## Settings
 
+- **Menu bar icon:** can be hidden
 - **Long press:** choose a Shortcut
 - **Press three times:** duration of the Amphetamine session in hours
 - **Philips Hue:** click "Pair", press the button on the bridge, then choose a zone or room
@@ -46,7 +47,7 @@ Exchange events only count if they have other attendees. In other calendars, eve
 
 ## Troubleshooting
 
-- Log: choose "Open log" in the menu. It contains calendar names, but no event or message content.
+- Log: choose "Open log" in the settings window. It contains calendar names, but no event or message content.
 - Microphone, hang up or windows do not respond, for example after an update: remove "Buzzer-Steuerung" from the Accessibility list and add it again.
 - Hue does not respond: check System Settings > Privacy & Security > Local Network. If the certificate has changed, pair the bridge again.
 
