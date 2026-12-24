@@ -1,0 +1,30 @@
+BUZZER-STEUERUNG INSTALLIEREN
+
+1. "Buzzer-Steuerung" auf den Ordner "Programme" ziehen.
+2. Die App im Ordner "Programme" öffnen. macOS blockiert den ersten Start,
+   weil die App nicht bei Apple beglaubigt (notarisiert) ist. Den Hinweis schließen.
+3. Systemeinstellungen > Datenschutz & Sicherheit öffnen, nach unten scrollen
+   und bei "Buzzer-Steuerung" auf "Dennoch öffnen" klicken.
+4. Im Einstellungsfenster die Freigabe für Bedienungshilfen öffnen und
+   "Buzzer-Steuerung" einschalten.
+
+Danach ist die App über das Drehregler-Symbol in der Menüleiste erreichbar.
+Deinstallieren: "Bei der Anmeldung starten" ausschalten, App beenden und
+aus dem Ordner "Programme" löschen.
+
+
+INSTALL BUZZER-STEUERUNG
+
+1. Drag "Buzzer-Steuerung" onto the "Applications" folder.
+2. Open the app from "Applications". macOS blocks the first start because the
+   app is not notarized by Apple. Close the message.
+3. Open System Settings > Privacy & Security, scroll down and click
+   "Open Anyway" next to "Buzzer-Steuerung".
+4. In the settings window, open the Accessibility permission and switch on
+   "Buzzer-Steuerung".
+
+The app is then available via the dial symbol in the menu bar.
+Uninstall: switch off "Start at login", quit the app and delete it from
+"Applications".
+
+https://github.com/myriam72/buzzer-mac

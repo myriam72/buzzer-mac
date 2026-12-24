@@ -23,63 +23,44 @@ Use a timeBuzzer® USB device as a control knob and status light for your Mac: M
 
 ## Requirements
 
-macOS 14 or later, Xcode Command Line Tools (`xcode-select --install`), a timeBuzzer connected via USB. Teams, Hue, Amphetamine and WhatsApp are optional. Teams button labels are recognized in German and English.
+macOS 14 or later (Apple Silicon or Intel) and a timeBuzzer connected via USB. Teams, Hue, Amphetamine and WhatsApp are optional. Teams button labels are recognized in German and English.
 
 ## Installation
 
-1. Download the project and open the folder in Terminal:
+1. Download `Buzzer-Steuerung-….dmg` from [Releases](https://github.com/myriam72/buzzer-mac/releases/latest) and open it.
+2. Drag "Buzzer-Steuerung" onto the "Applications" folder and open it there.
+3. macOS blocks the first start because the app is not notarized by Apple. Close the message, open System Settings > Privacy & Security, scroll down and click "Open Anyway".
+4. In the settings window, open the Accessibility permission and switch on "Buzzer-Steuerung".
+5. Switch on "Start at login" and set up the functions you want.
 
-   ```bash
-   git clone https://github.com/myriam72/buzzer-mac.git
-   cd buzzer-mac
-   ```
-
-   Or choose "Code > Download ZIP" on GitHub, unpack the archive and change to the folder with `cd`.
-
-2. Build the background app, install the LaunchAgent and start it:
-
-   ```bash
-   ./autostart.sh einrichten
-   ```
-
-3. Enable "Buzzer-Steuerung" under System Settings > Privacy & Security > Accessibility. macOS also asks for access to calendar, local network and automation (Amphetamine). Each permission is only needed for the respective function.
-
-4. Optional: pair with Hue. Run the command, then press the button on the bridge:
-
-   ```bash
-   python3 hue_koppeln.py <bridge address> "<zone name>"
-   ```
-
-5. Change further settings and restart:
-
-   ```bash
-   launchctl kickstart -k gui/$UID/local.buzzer-mac
-   ```
-
-Remove the LaunchAgent with `./autostart.sh entfernen`. After code changes, run `./autostart.sh einrichten` again and renew the Accessibility permission, because it is bound to the signature of the app.
+The app is then available via the dial symbol in the menu bar. To uninstall, switch off "Start at login", quit the app and delete it from "Applications".
 
 ## Settings
 
-Set with `defaults write local.buzzer-mac <name> <value>`:
-
-| Name | Example | Meaning |
-|---|---|---|
-| `kurzbefehl` | `"My Shortcut"` | Shortcut for long press |
-| `hueZone` | `"Office"` | name of the Hue zone |
-| `amphetamineStunden` | `8` | session duration in hours |
-| `kalender` | `-array "iCloud/Private" "Work/Calendar"` | calendars as account/name, available names are listed in the log. Default: all Exchange calendars |
-| `farbeNachricht` | `-array 127 90 0` | LED color for messages (red, green, blue, 0 to 127 each) |
+- **Long press:** choose a Shortcut
+- **Press three times:** duration of the Amphetamine session in hours
+- **Philips Hue:** click "Pair", press the button on the bridge, then choose a zone or room
+- **Calendar:** switch on the reminder and choose calendars
 
 Exchange events only count if they have other attendees. In other calendars, every event with a time counts. All-day, cancelled and declined events are ignored. For messages, the apps must be in the Dock and show badges.
 
 ## Troubleshooting
 
-- Log: `~/Library/Logs/buzzer-steuerung.log`. It contains calendar names, but no event or message content.
-- Microphone, hang up or windows do not respond: remove "Buzzer-Steuerung" from the Accessibility list and add it again.
-- Hue does not respond: check System Settings > Privacy & Security > Local Network. If the log reports a different certificate, run `hue_koppeln.py` again.
-- Test without device: `swiftc -O steuerung.swift -o steuerung && ./steuerung --selbsttest`
+- Log: choose "Open log" in the menu. It contains calendar names, but no event or message content.
+- Microphone, hang up or windows do not respond, for example after an update: remove "Buzzer-Steuerung" from the Accessibility list and add it again.
+- Hue does not respond: check System Settings > Privacy & Security > Local Network. If the certificate has changed, pair the bridge again.
 
-The MIDI protocol is documented in [README.de.md](README.de.md#protokoll-des-geräts). Source comments and log output are in German.
+## Build from source
+
+Requires the Xcode Command Line Tools (`xcode-select --install`).
+
+```bash
+git clone https://github.com/myriam72/buzzer-mac.git
+cd buzzer-mac
+./bauen.sh
+```
+
+App and DMG are created in `build`. The MIDI protocol is documented in [README.de.md](README.de.md#protokoll-des-geräts). Source comments and log output are in German.
 
 ## Privacy
 

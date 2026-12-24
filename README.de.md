@@ -25,78 +25,56 @@ Priorität der Daueranzeige: Lichtmodus, Meeting, Termin, Nachricht, Amphetamine
 
 ## Voraussetzungen
 
-- macOS 14 oder neuer
-- Xcode Command Line Tools: `xcode-select --install`
+- macOS 14 oder neuer, Apple Silicon oder Intel
 - timeBuzzer per USB
 - optional: Teams, Hue Bridge, [Amphetamine](https://apps.apple.com/app/amphetamine/id937984704), WhatsApp
 
 Die Beschriftung des Mikrofonknopfs in Teams wird auf Deutsch und Englisch erkannt.
 
-## Einrichtung
+## Installation
 
-1. Projekt herunterladen und den Ordner im Terminal öffnen:
+1. Unter [Releases](https://github.com/myriam72/buzzer-mac/releases/latest) die Datei `Buzzer-Steuerung-….dmg` herunterladen und öffnen.
+2. „Buzzer-Steuerung“ auf den Ordner „Programme“ ziehen und dort öffnen.
+3. macOS blockiert den ersten Start, weil die App nicht von Apple beglaubigt (notarisiert) ist. Den Hinweis schließen, Systemeinstellungen > Datenschutz & Sicherheit öffnen, nach unten scrollen und „Dennoch öffnen“ wählen.
+4. Im Einstellungsfenster die Freigabe für Bedienungshilfen öffnen und „Buzzer-Steuerung“ einschalten.
+5. „Bei der Anmeldung starten“ einschalten und die gewünschten Funktionen einrichten.
 
-   ```bash
-   git clone https://github.com/myriam72/buzzer-mac.git
-   cd buzzer-mac
-   ```
+Die App ist danach über das Drehregler-Symbol in der Menüleiste erreichbar.
 
-   Alternativ auf GitHub „Code > Download ZIP“ wählen, das Archiv entpacken und im Terminal mit `cd` in den Ordner wechseln.
-
-2. Hintergrund-App bauen, Autostart einrichten und starten:
-
-   ```bash
-   ./autostart.sh einrichten
-   ```
-
-3. „Buzzer-Steuerung“ unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen aktivieren. macOS fragt außerdem nach Kalender, lokalem Netzwerk und Automation (Amphetamine). Jede Freigabe ist nur für die jeweilige Funktion nötig.
-
-4. Optional Hue koppeln. Nach dem Aufruf die Taste an der Bridge drücken:
-
-   ```bash
-   python3 hue_koppeln.py <Adresse der Bridge> "<Name der Zone>"
-   ```
-
-5. Weitere Einstellungen setzen und die Steuerung neu starten:
-
-   ```bash
-   launchctl kickstart -k gui/$UID/local.buzzer-mac
-   ```
-
-Autostart entfernen: `./autostart.sh entfernen`. Nach Codeänderungen erneut `./autostart.sh einrichten` ausführen und die Freigabe für Bedienungshilfen neu erteilen, da sie an die Signatur der App gebunden ist.
+Deinstallieren: „Bei der Anmeldung starten“ ausschalten, die App beenden und aus dem Ordner „Programme“ löschen.
 
 ## Einstellungen
 
-Setzen mit `defaults write local.buzzer-mac <Name> <Wert>`:
+| Einstellung | Bedeutung |
+|---|---|
+| Lang drücken | Auswahl des Kurzbefehls |
+| Dreimal drücken | Laufzeit der Amphetamine-Sitzung in Stunden |
+| Philips Hue | „Koppeln“ wählen, die Taste an der Bridge drücken, danach Zone oder Raum auswählen. Die Adresse wird im lokalen Netzwerk gesucht und kann auch eingetragen werden. |
+| Kalender | Erinnerung einschalten und Kalender auswählen |
 
-| Name | Beispiel | Bedeutung |
-|---|---|---|
-| `kurzbefehl` | `"Mein Kurzbefehl"` | Kurzbefehl für langes Drücken |
-| `hueZone` | `"Arbeitszimmer"` | Name der Hue-Zone |
-| `amphetamineStunden` | `8` | Laufzeit der Sitzung |
-| `kalender` | `-array "iCloud/Privat" "Firma/Kalender"` | berücksichtigte Kalender als Konto/Name, die verfügbaren Namen stehen im Protokoll. Ohne Angabe gelten alle Exchange-Kalender. |
-| `farbeNachricht` | `-array 127 90 0` | LED-Farbe für Nachrichten (Rot, Grün, Blau, je 0 bis 127) |
-
-`hueBridge` und `hueZertifikat` setzt `hue_koppeln.py`.
+macOS fragt bei der ersten Verwendung nach Kalender, lokalem Netzwerk und Automation (Amphetamine). Jede Freigabe ist nur für die jeweilige Funktion nötig.
 
 - Termine: Exchange-Termine zählen nur mit weiteren Teilnehmenden, in anderen Kalendern zählt jeder Termin mit Uhrzeit. Ganztägige, abgesagte und abgelehnte Termine werden ignoriert.
 - Nachrichten: Die Programme müssen im Dock liegen und dort Kennzeichen anzeigen.
+- LED-Farbe für Nachrichten (Rot, Grün, Blau, je 0 bis 127): `defaults write local.buzzer-mac farbeNachricht -array 127 90 0`
 
 ## Fehlersuche
 
-- Protokoll: `~/Library/Logs/buzzer-steuerung.log`. Es enthält die Namen der Kalender, aber keine Termin- oder Nachrichteninhalte.
-- Vor den folgenden Aufrufen kompilieren: `swiftc -O steuerung.swift -o steuerung`
+- Protokoll: im Menü „Protokoll öffnen“ (`~/Library/Logs/buzzer-mac.log`). Es enthält die Namen der Kalender, aber keine Termin- oder Nachrichteninhalte.
+- Mikrofon, Auflegen oder Fenster reagieren nicht, zum Beispiel nach einer Aktualisierung: „Buzzer-Steuerung“ aus der Liste der Bedienungshilfen entfernen und neu hinzufügen. Die Freigabe ist an die Signatur der App gebunden.
+- Hue reagiert nicht: Systemeinstellungen > Datenschutz & Sicherheit > Lokales Netzwerk prüfen. Bei einem geänderten Zertifikat die Bridge erneut koppeln.
 
-| Aufruf | Funktion |
-|---|---|
-| `./steuerung --selbsttest` | Bedienlogik ohne Gerät prüfen, ändert kurz die Lautstärke |
-| `./steuerung --dry-run` | Bedienung nur anzeigen, vorher die Hintergrund-App beenden |
-| `./steuerung --teamstest` | im laufenden Meeting das Mikrofon zweimal umschalten |
-| `./steuerung --huetest` | Hue-Zone schalten und dimmen |
-| `./steuerung --fenstertest` | Fenster minimieren und wiederherstellen |
-| `./steuerung --amphetaminetest` | Sitzung zweimal umschalten |
+## Selbst bauen
 
-Meldet das Protokoll ein abweichendes Zertifikat der Hue Bridge, `hue_koppeln.py` erneut ausführen.
+Erforderlich sind die Xcode Command Line Tools (`xcode-select --install`).
+
+```bash
+git clone https://github.com/myriam72/buzzer-mac.git
+cd buzzer-mac
+./bauen.sh
+```
+
+Das Skript erstellt App und DMG im Ordner `build`. Die Bedienlogik prüft `build/Buzzer-Steuerung.app/Contents/MacOS/steuerung --selbsttest`, dabei ändert sich kurz die Lautstärke.
 
 ## Protokoll des Geräts
 

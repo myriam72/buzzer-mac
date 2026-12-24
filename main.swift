@@ -9,17 +9,20 @@ import IOKit.pwr_mgt
 
 // MARK: Konfiguration
 let kennung = "local.buzzer-mac"
-/// Persönliche Einstellungen, gesetzt mit: defaults write local.buzzer-mac <Name> <Wert> (siehe README.md)
+/// Persönliche Einstellungen, änderbar im Einstellungsfenster
 let einstellungen = (Bundle.main.bundleIdentifier == kennung ? nil : UserDefaults(suiteName: kennung)) ?? .standard
 func einstellung(_ name: String) -> String? {
     let w = einstellungen.string(forKey: name)?.trimmingCharacters(in: .whitespacesAndNewlines)
     return w?.isEmpty == false ? w : nil
 }
-let kurzbefehlLang = einstellung("kurzbefehl")
-let hueBridge = einstellung("hueBridge"), hueZone = einstellung("hueZone") ?? "", hueZertifikat = einstellung("hueZertifikat")
-let hueEingerichtet = hueBridge != nil && hueZertifikat != nil && !hueZone.isEmpty
+var kurzbefehlLang: String? { einstellung("kurzbefehl") }
+var hueBridge: String? { einstellung("hueBridge") }
+var hueZertifikat: String? { einstellung("hueZertifikat") }  // SHA-256, wird bei der Kopplung gespeichert
+var hueZone: String { einstellung("hueZone") ?? "" }         // Name einer Zone oder eines Raums
+var hueEingerichtet: Bool { hueBridge != nil && hueZertifikat != nil && !hueZone.isEmpty }
+var kalenderAktiv: Bool { einstellungen.bool(forKey: "kalenderAktiv") }
 let mindestHelligkeit = 10.0, ersatzHelligkeit = 80.0  // gilt nur beim Einschalten
-let amphetamineStunden = max(1, Int(einstellung("amphetamineStunden") ?? "") ?? 8)
+var amphetamineStunden: Int { max(1, Int(einstellung("amphetamineStunden") ?? "") ?? 8) }
 let meetingVorlauf = 300.0      // Sekunden vor Beginn, ab denen die LED blau pulsiert
 let dimmenProSchritt = 5.0  // Prozentpunkte, eine Umdrehung hat 20 Schritte
 let lichtmodusDauer = 8.0   // Sekunden nach der letzten Bedienung bis zurück zur Lautstärke
@@ -28,8 +31,14 @@ let langAb = 0.8            // Sekunden bis zum langen Druck
 let mehrfachBis = 0.35      // maximale Pause zwischen mehreren Drücken
 let teamsBundle = "com.microsoft.teams2"
 
+let testlauf = CommandLine.arguments.contains("--dry-run") || CommandLine.arguments.contains("--bild")
+let protokoll = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/buzzer-mac.log")
+// Als App gestartet: Protokoll in eine Datei schreiben, ab 1 MB neu beginnen
+if Bundle.main.bundleIdentifier == kennung && CommandLine.arguments.allSatisfy({ !$0.hasPrefix("--") }) {
+    let groesse = (try? FileManager.default.attributesOfItem(atPath: protokoll.path)[.size] as? Int) ?? 0
+    freopen(protokoll.path, groesse > 1_000_000 ? "w" : "a", stdout)
+}
 setvbuf(stdout, nil, _IOLBF, 0)
-let testlauf = CommandLine.arguments.contains("--dry-run")
 func log(_ s: String) {
     let f = DateFormatter(); f.dateFormat = "HH:mm:ss"
     print("\(f.string(from: Date()))  \(s)")
@@ -54,7 +63,7 @@ func verbinden() {
 }
 
 func led(_ r: UInt8, _ g: UInt8, _ b: UInt8) {
-    guard ziel != 0 else { return }
+    guard ziel != 0, !testlauf else { return }
     for segment in 0..<3 {
         for (i, wert) in [r, g, b].enumerated() {
             var liste = MIDIPacketList()
@@ -318,10 +327,10 @@ func istMeeting(ganztaegig: Bool, abgesagt: Bool, abgelehnt: Bool, teilnehmende:
 
 func kalendername(_ k: EKCalendar) -> String { "\(k.source?.title ?? "?")/\(k.title)" }
 
-/// Auswahl über die Einstellung "kalender" (Liste aus Konto/Name). Ohne Einstellung gelten alle Exchange-Kalender.
+/// Auswahl über die Einstellung "kalender" (Liste aus Konto/Name). Ohne Einstellung gelten alle außer Geburtstagen und Abonnements.
 func relevanteKalender() -> [EKCalendar] {
     let alle = kalender.calendars(for: .event)
-    guard let auswahl = einstellungen.stringArray(forKey: "kalender") else { return alle.filter { $0.source?.sourceType == .exchange } }
+    guard let auswahl = einstellungen.stringArray(forKey: "kalender") else { return alle.filter { $0.type != .birthday && $0.type != .subscription } }
     return alle.filter { auswahl.contains(kalendername($0)) }
 }
 
@@ -342,7 +351,10 @@ func meetings(_ von: Date, _ bis: Date) -> [EKEvent] {
 }
 
 func meetingPruefen() {
-    guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return }
+    guard kalenderAktiv, EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
+        if meetingBald { meetingBald = false; grundfarbe() }
+        return
+    }
     kalenderWarteschlange.async {
         let jetzt = Date()
         let neu = meetings(jetzt, jetzt.addingTimeInterval(meetingVorlauf + 60)).contains { stehtBevor($0.startDate, jetzt) }
@@ -488,7 +500,7 @@ func mikrofonPruefen() {
 }
 
 // MARK: Hue
-/// Steuert eine Hue-Zone im lokalen Netz. Der Zugangsschlüssel liegt im Schlüsselbund (siehe hue_koppeln.py).
+/// Steuert eine Hue-Zone im lokalen Netz. Der Zugangsschlüssel liegt im Schlüsselbund (siehe Oberflaeche.swift).
 final class Hue: NSObject, URLSessionDelegate {
     private var sitzung: URLSession!
     private var schluessel = ""
@@ -500,6 +512,12 @@ final class Hue: NSObject, URLSessionDelegate {
         let k = URLSessionConfiguration.ephemeral
         k.timeoutIntervalForRequest = 5
         sitzung = URLSession(configuration: k, delegate: self, delegateQueue: .main)
+        neuLaden()
+    }
+
+    /// Liest den Zugangsschlüssel und verwirft die gemerkte Gruppe, nötig nach geänderten Einstellungen.
+    func neuLaden() {
+        gruppe = nil
         let p = Process(), rohr = Pipe()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/security")
         p.arguments = ["find-generic-password", "-s", "buzzer-mac-hue", "-a", "hue-bridge", "-w"]
@@ -521,9 +539,9 @@ final class Hue: NSObject, URLSessionDelegate {
 
     private func anfrage(_ pfad: String, _ daten: [String: Any]? = nil, _ fertig: @escaping ([[String: Any]]?) -> Void) {
         guard hueEingerichtet, let hueBridge, let url = URL(string: "https://\(hueBridge)/clip/v2/resource/\(pfad)") else {
-            log("Hue: nicht eingerichtet, siehe README.md"); return fertig(nil)
+            log("Hue: nicht eingerichtet, siehe Einstellungen"); return fertig(nil)
         }
-        guard !schluessel.isEmpty else { log("Hue: nicht gekoppelt, bitte hue_koppeln.py ausführen"); return fertig(nil) }
+        guard !schluessel.isEmpty else { log("Hue: nicht gekoppelt, siehe Einstellungen"); return fertig(nil) }
         var a = URLRequest(url: url)
         a.setValue(schluessel, forHTTPHeaderField: "hue-application-key")
         if let daten { a.httpMethod = "PUT"; a.httpBody = try? JSONSerialization.data(withJSONObject: daten) }
@@ -537,11 +555,15 @@ final class Hue: NSObject, URLSessionDelegate {
 
     private func mitGruppe(_ fertig: @escaping (String?) -> Void) {
         if let gruppe { return fertig(gruppe) }
-        anfrage("zone") { [self] zonen in
-            let z = zonen?.first { ($0["metadata"] as? [String: Any])?["name"] as? String == hueZone }
+        suche(["zone", "room"], fertig)
+    }
+    private func suche(_ arten: [String], _ fertig: @escaping (String?) -> Void) {
+        guard let art = arten.first else { log("Hue: \(hueZone) nicht gefunden"); return fertig(nil) }
+        anfrage(art) { [self] liste in
+            guard let liste else { return fertig(nil) }
+            let z = liste.first { ($0["metadata"] as? [String: Any])?["name"] as? String == hueZone }
             gruppe = (z?["services"] as? [[String: Any]])?.first { $0["rtype"] as? String == "grouped_light" }?["rid"] as? String
-            if zonen != nil && gruppe == nil { log("Hue: Zone \(hueZone) nicht gefunden") }
-            fertig(gruppe)
+            if gruppe != nil { fertig(gruppe) } else { suche(Array(arten.dropFirst()), fertig) }
         }
     }
 
@@ -849,7 +871,7 @@ Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
 }
 if !testlauf { Timer.scheduledTimer(withTimeInterval: 0.7, repeats: true) { _ in mikrofonPruefen(); amphetaminePruefen() } }
 if !testlauf {
-    kalenderVerbinden()
+    if kalenderAktiv { kalenderVerbinden() }
     Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { _ in meetingPruefen() }
     Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in nachrichtenPruefen() }
     Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in if meetingBald && mikrofon == .keinMeeting && !lichtmodus { grundfarbe() } }
@@ -871,5 +893,7 @@ if !testlauf && !NSRunningApplication.runningApplications(withBundleIdentifier: 
     amphetamine("return session is active") { a, f in log(a != nil ? "Amphetamine: verbunden" : "Amphetamine: kein Zugriff \(f)") }
 }
 if !testlauf && hueEingerichtet { hue.zustand { an, _ in if an != nil { log("Hue: Bridge verbunden") } } }
-NSApplication.shared.setActivationPolicy(.prohibited)
+let oberflaeche = MainActor.assumeIsolated { Oberflaeche() }
+NSApplication.shared.delegate = oberflaeche
+NSApplication.shared.setActivationPolicy(.accessory)
 NSApplication.shared.run()
